@@ -1,5 +1,5 @@
 // Service worker : l'app complète est mise en cache, elle fonctionne sans réseau.
-const VERSION = 'studyos-v2';
+const VERSION = 'studyos-v3';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/db.js', 'js/domain.js', 'js/logic.js', 'js/theme.js', 'js/ui.js',

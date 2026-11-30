@@ -31,7 +31,7 @@ export function homeScreen() {
 
       if (!subs.length) {
         return `${header(name, now)}
-        <div class="card rise" style="--i:1;margin-top:24px">${emptyState({ icon: I.book, text: 'Commence par créer ta première matière. Ensuite, un seul tap suffit pour lancer une session.', action: 'addSubject', label: 'Créer une matière' })}</div>`;
+        <div class="card rise" style="--i:1;margin-top:24px">${emptyState({ icon: I.book, text: 'Commence par créer ton premier sujet. Ensuite, un seul tap suffit pour lancer une session.', action: 'addSubject', label: 'Créer un sujet' })}</div>`;
       }
       const ratio = dayGoal ? D.clamp01(minToday / dayGoal.target) : 0;
       return `${header(name, now)}

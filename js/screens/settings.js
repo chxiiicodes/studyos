@@ -17,7 +17,7 @@ function openNameSheet() {
 function openSemesterSheet() {
   const cur = store.get('semesters', store.getSetting('semesterId', null));
   const st = { name: cur?.name || 'Semestre 1', start: cur?.start ?? D.addDays(Date.now(), -30), end: cur?.end ?? D.addDays(Date.now(), 100) };
-  const ctl = openSheet(`<h2>Semestre</h2><p class="sub" style="font-size:14px">Sert aux statistiques « Semestre » et à l’en-tête des matières.</p>
+  const ctl = openSheet(`<h2>Semestre</h2><p class="sub" style="font-size:14px">Sert aux statistiques « Semestre » et à l’en-tête des sujets.</p>
     <div class="lbl">Nom</div><input class="field" data-f="name" maxlength="30" value="${esc(st.name)}">
     <div class="opt"><div><div class="lbl">Début</div><input class="field" type="date" data-f="start" value="${dInput(st.start)}"></div><div><div class="lbl">Fin</div><input class="field" type="date" data-f="end" value="${dInput(st.end)}"></div></div>`,
   { footer: `<button class="btn" data-act="ok">${I.check} Enregistrer</button>`, actions: { ok: () => {
@@ -28,14 +28,14 @@ function openSemesterSheet() {
 }
 function openImportConfirm(dump, fileName) {
   const n = dump.data.sessions.length;
-  const ctl = openSheet(`<h2>Restaurer cette sauvegarde ?</h2><p class="sub" style="font-size:15px;line-height:1.45">${esc(fileName)} contient ${dump.data.subjects.length} matière${dump.data.subjects.length > 1 ? 's' : ''}, ${dump.data.chapters.length} chapitre${dump.data.chapters.length > 1 ? 's' : ''} et ${n} session${n > 1 ? 's' : ''}.<br><b>Tes données actuelles seront remplacées.</b> Exporte-les d’abord si tu veux pouvoir revenir en arrière.</p>`,
+  const ctl = openSheet(`<h2>Restaurer cette sauvegarde ?</h2><p class="sub" style="font-size:15px;line-height:1.45">${esc(fileName)} contient ${dump.data.subjects.length} sujet${dump.data.subjects.length > 1 ? 's' : ''}, ${dump.data.chapters.length} chapitre${dump.data.chapters.length > 1 ? 's' : ''} et ${n} session${n > 1 ? 's' : ''}.<br><b>Tes données actuelles seront remplacées.</b> Exporte-les d’abord si tu veux pouvoir revenir en arrière.</p>`,
     { footer: `<button class="btn" data-act="go">Remplacer mes données</button>`, actions: { go: async () => {
       try { await store.replaceAll(dump); applyTheme(store.getSetting('theme', 'auto')); ctl.close(); toast('Sauvegarde restaurée', { ms: 3500 }); navigate('#/home'); }
       catch (e) { console.error(e); toast('Restauration impossible, tes données n’ont pas été modifiées.', { error: true, ms: 6000 }); }
     } } });
 }
 function openResetSheet() {
-  const ctl = openSheet(`<h2>Tout effacer ?</h2><p class="sub" style="font-size:15px;line-height:1.45">Matières, sessions, objectifs, devoirs : tout sera supprimé de ce téléphone. Cette action est définitive. Pense à exporter une sauvegarde avant.</p>`, { footer: `<button class="btn danger" style="height:60px" data-act="go">Effacer toutes mes données</button>`, actions: { go: async () => { await store.wipe(); ctl.close(); location.hash = '#/home'; location.reload(); } } });
+  const ctl = openSheet(`<h2>Tout effacer ?</h2><p class="sub" style="font-size:15px;line-height:1.45">Sujets, sessions, objectifs, devoirs : tout sera supprimé de ce téléphone. Cette action est définitive. Pense à exporter une sauvegarde avant.</p>`, { footer: `<button class="btn danger" style="height:60px" data-act="go">Effacer toutes mes données</button>`, actions: { go: async () => { await store.wipe(); ctl.close(); location.hash = '#/home'; location.reload(); } } });
 }
 
 export function settingsScreen() {

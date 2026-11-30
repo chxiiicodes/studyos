@@ -268,3 +268,4 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 .screen,.sheet .body{overscroll-behavior:none;scrollbar-width:none}
 .screen::-webkit-scrollbar,.sheet .body::-webkit-scrollbar{display:none}
 a,button,img,svg{-webkit-user-drag:none}
+.icon-btn.solid svg{stroke:var(--bg)}

@@ -11,7 +11,7 @@ const numOrNull = (v) => { const s = String(v ?? '').trim().replace(',', '.'); i
 
 export function openAssessmentSheet({ assessment, upcoming = false, onSaved }) {
   const subs = L.subjects();
-  if (!subs.length) { toast('Crée d’abord une matière.'); return; }
+  if (!subs.length) { toast('Crée d’abord un sujet.'); return; }
   const st = {
     subjectId: assessment?.subjectId ?? L.defaults().subjectId ?? subs[0].id, title: assessment?.title || (upcoming ? 'Partiel' : 'Devoir'),
     date: assessment?.date ?? (upcoming ? D.addDays(Date.now(), 7) : Date.now()), score: assessment?.score ?? '', max: assessment?.max ?? 20,
@@ -19,10 +19,10 @@ export function openAssessmentSheet({ assessment, upcoming = false, onSaved }) {
   };
   const html = () => `<h2>${assessment ? 'Modifier' : st.upcoming ? 'Nouvelle échéance' : 'Nouveau devoir'}</h2>
     <div class="seg" style="margin-top:12px"><button class="${st.upcoming ? 'on' : ''}" data-act="kind" data-u="1">À venir</button><button class="${!st.upcoming ? 'on' : ''}" data-act="kind" data-u="0">Déjà passé</button></div>
-    <div class="lbl">Matière</div><div class="chips scroll">${subs.map((s) => chip(s.name, s.id === st.subjectId, `data-act="subj" data-id="${s.id}"`, subjectColor(s.color ?? 0))).join('')}</div>
+    <div class="lbl">Sujet</div><div class="chips scroll">${subs.map((s) => chip(s.name, s.id === st.subjectId, `data-act="subj" data-id="${s.id}"`, subjectColor(s.color ?? 0))).join('')}</div>
     <div class="opt"><div><div class="lbl">Intitulé</div><input class="field" data-f="title" maxlength="40" value="${esc(st.title)}"></div><div><div class="lbl">Date</div><input class="field" type="date" data-f="date" value="${toDateInput(st.date)}"></div></div>
     ${st.upcoming ? '' : `<div class="opt"><div><div class="lbl">Note</div><input class="field" data-f="score" inputmode="decimal" value="${esc(st.score)}" placeholder="ex. 14,5"></div><div><div class="lbl">Sur</div><input class="field" data-f="max" inputmode="decimal" value="${esc(st.max)}"></div></div>`}
-    <div class="lbl">Chapitres concernés</div><div class="chips">${L.chaptersOf(st.subjectId).map((c) => chip(c.title, st.chapterIds.includes(c.id), `data-act="ch" data-id="${c.id}"`)).join('') || '<span class="small">Aucun chapitre dans cette matière.</span>'}</div>
+    <div class="lbl">Chapitres concernés</div><div class="chips">${L.chaptersOf(st.subjectId).map((c) => chip(c.title, st.chapterIds.includes(c.id), `data-act="ch" data-id="${c.id}"`)).join('') || '<span class="small">Aucun chapitre dans ce sujet.</span>'}</div>
     <div class="lbl">Commentaire (optionnel)</div><textarea class="field" data-f="comment" rows="2" maxlength="400">${esc(st.comment)}</textarea>
     ${assessment ? `<div style="margin-top:12px"><button class="link" data-act="del" style="color:var(--danger-tx)">Supprimer</button></div>` : ''}`;
   const redraw = () => { const sc = ctl.body.scrollTop; ctl.setHTML(html()); ctl.body.scrollTop = sc; };
@@ -94,7 +94,7 @@ function openErrorSheet(aid) {
   const a = store.get('assessments', aid); if (!a) return;
   const chs = L.chaptersOf(a.subjectId); const st = { chapterId: a.chapterIds?.[0] ?? chs[0]?.id ?? null, type: 'comprehension', comment: '' };
   const html = () => `<h2>Ajouter une erreur</h2>
-    <div class="lbl">Chapitre</div>${chs.length ? `<div class="chips">${chs.map((c) => chip(c.title, st.chapterId === c.id, `data-act="ch" data-id="${c.id}"`)).join('')}</div>` : '<p class="small">Aucun chapitre dans cette matière : l’erreur sera enregistrée sans chapitre.</p>'}
+    <div class="lbl">Chapitre</div>${chs.length ? `<div class="chips">${chs.map((c) => chip(c.title, st.chapterId === c.id, `data-act="ch" data-id="${c.id}"`)).join('')}</div>` : '<p class="small">Aucun chapitre dans ce sujet : l’erreur sera enregistrée sans chapitre.</p>'}
     <div class="lbl">Type d’erreur</div><div class="chips">${D.ERROR_TYPES.map(([k, l]) => chip(l, st.type === k, `data-act="ty" data-k="${k}"`)).join('')}</div>
     <div class="lbl">Commentaire (optionnel)</div><input class="field" data-f="comment" maxlength="200" value="${esc(st.comment)}">`;
   const redraw = () => { const sc = ctl.body.scrollTop; ctl.setHTML(html()); ctl.body.scrollTop = sc; };

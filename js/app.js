@@ -25,7 +25,7 @@ const ROUTES = {
 function buildNav() {
   nav = document.createElement('nav');
   nav.className = 'nav hide'; nav.setAttribute('aria-label', 'Navigation principale');
-  nav.innerHTML = `<a href="#/home" data-t="home">${I.home}Accueil</a><a href="#/subjects" data-t="subjects">${I.book}Matières</a>
+  nav.innerHTML = `<a href="#/home" data-t="home">${I.home}Accueil</a><a href="#/subjects" data-t="subjects">${I.book}Sujets</a>
     <button class="go" data-go aria-label="Démarrer une session">${I.play}</button>
     <a href="#/goals" data-t="goals">${I.target}Objectifs</a><a href="#/stats" data-t="stats">${I.chart}Stats</a>`;
   nav.querySelector('[data-go]').addEventListener('click', startFlow);
@@ -35,7 +35,7 @@ function buildNav() {
 function startFlow() {
   haptic(20);
   if (L.current()) return navigate('#/chrono');
-  if (!L.subjects().length) { openSubjectSheet({ onSaved: () => { const s = L.startSession(); if (s) navigate('#/chrono'); } }); toast('Crée d’abord une matière, la session démarre ensuite.', { ms: 3500 }); return; }
+  if (!L.subjects().length) { openSubjectSheet({ onSaved: () => { const s = L.startSession(); if (s) navigate('#/chrono'); } }); toast('Crée d’abord un sujet, la session démarre ensuite.', { ms: 3500 }); return; }
   const s = L.startSession(); // synchrone : la session est écrite à l'instant du tap
   navigate(s ? '#/chrono' : '#/home');
 }

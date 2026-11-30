@@ -5,6 +5,12 @@ import { toast } from './ui.js';
 
 export const subjects = () => store.all('subjects').sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt);
 export const chaptersOf = (sid) => store.all('chapters').filter((c) => c.subjectId === sid).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt);
+export const domainOf = (s) => s.domain || 'Études';
+/** Domaines proposés (Études, Trading, Langues, Sport, Autre) ; usedOnly = seulement ceux qui ont des sujets. */
+export function domains(usedOnly = false) {
+  const used = [...new Set(subjects().map(domainOf))];
+  return usedOnly ? used : [...new Set(['Études', 'Trading', 'Langues', 'Sport', ...used])];
+}
 export const doneSessions = () => store.all('sessions').filter(D.isDone);
 export const current = () => store.all('sessions').find((s) => s.status === 'running' || s.status === 'draft') || null;
 export const subjectIndex = (id) => Math.max(0, subjects().findIndex((s) => s.id === id));

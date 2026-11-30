@@ -4,27 +4,31 @@ import * as L from '../logic.js';
 import { $, esc, I, ring, subjectColor, emptyState, openSheet, chip, toast, haptic, navigate } from '../ui.js';
 import { openSessionSheet } from './session.js';
 
-export const segTabs = (active) => `<div class="seg" role="tablist"><button class="${active === 'subjects' ? 'on' : ''}" role="tab" aria-selected="${active === 'subjects'}" data-act="tab" data-to="#/subjects">Matières</button><button class="${active === 'homework' ? 'on' : ''}" role="tab" aria-selected="${active === 'homework'}" data-act="tab" data-to="#/homework">Devoirs</button></div>`;
+export const segTabs = (active) => `<div class="seg" role="tablist"><button class="${active === 'subjects' ? 'on' : ''}" role="tab" aria-selected="${active === 'subjects'}" data-act="tab" data-to="#/subjects">Sujets</button><button class="${active === 'homework' ? 'on' : ''}" role="tab" aria-selected="${active === 'homework'}" data-act="tab" data-to="#/homework">Devoirs</button></div>`;
 export const tabAction = { tab: (el) => { location.hash = el.dataset.to; } };
 
 export function openSubjectSheet({ subject, onSaved }) {
-  const st = { name: subject?.name || '', teacher: subject?.teacher || '', coef: subject?.coef ?? '', hours: subject?.hours ?? '', color: subject?.color ?? L.subjects().length % 8 };
-  const html = () => `<h2>${subject ? 'Modifier la matière' : 'Nouvelle matière'}</h2>
+  const st = { domain: subject?.domain || store.getSetting('lastDomain', 'Études'), custom: '', name: subject?.name || '', teacher: subject?.teacher || '', coef: subject?.coef ?? '', hours: subject?.hours ?? '', color: subject?.color ?? L.subjects().length % 8 };
+  const html = () => `<h2>${subject ? 'Modifier le sujet' : 'Nouveau sujet'}</h2>
     <div class="lbl">Nom</div><input class="field" data-f="name" ${subject ? '' : 'autofocus'} maxlength="40" placeholder="ex. Analyse 3" value="${esc(st.name)}" autocapitalize="sentences">
+    <div class="lbl">Domaine</div><div class="chips" style="flex-wrap:wrap">${L.domains().map((d) => `<button class="chip${st.domain === d && !st.custom.trim() ? ' on' : ''}" data-act="dom" data-d="${esc(d)}" aria-pressed="${st.domain === d && !st.custom.trim()}">${esc(d)}</button>`).join('')}</div>
+    <input class="field" data-f="custom" maxlength="24" placeholder="Autre domaine (ex. Physique, Droit…)" value="${esc(st.custom)}" style="margin-top:8px" aria-label="Autre domaine">
     <div class="lbl">Couleur</div><div class="swatches">${Array.from({ length: 8 }, (_, i) => `<button class="sw${st.color === i ? ' on' : ''}" style="background:${subjectColor(i)}" data-act="color" data-i="${i}" aria-label="Couleur ${i + 1}" aria-pressed="${st.color === i}"></button>`).join('')}</div>
     <details class="more" ${subject?.teacher || subject?.coef || subject?.hours ? 'open' : ''}><summary data-act="noop">Plus de détails (enseignant, coefficient, volume horaire)</summary>
       <div class="lbl" style="margin-top:0">Enseignant</div><input class="field" data-f="teacher" maxlength="40" value="${esc(st.teacher)}">
       <div class="opt"><div><div class="lbl">Coefficient</div><input class="field" data-f="coef" inputmode="decimal" value="${esc(st.coef)}" placeholder="ex. 3"></div><div><div class="lbl">Volume horaire (h)</div><input class="field" data-f="hours" inputmode="numeric" value="${esc(st.hours)}" placeholder="ex. 40"></div></div></details>
-    ${subject ? `<div style="margin-top:12px"><button class="link" data-act="del" style="color:var(--danger-tx)">Supprimer cette matière</button></div>` : ''}`;
+    ${subject ? `<div style="margin-top:12px"><button class="link" data-act="del" style="color:var(--danger-tx)">Supprimer ce sujet</button></div>` : ''}`;
   const num = (v) => { const n = Number(String(v).replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null; };
-  const ctl = openSheet(html(), { footer: `<button class="btn" data-act="save">${I.check} ${subject ? 'Enregistrer' : 'Créer la matière'}</button>`, actions: {
+  const ctl = openSheet(html(), { footer: `<button class="btn" data-act="save">${I.check} ${subject ? 'Enregistrer' : 'Créer le sujet'}</button>`, actions: {
     noop: () => {},
+    dom: (el) => { st.domain = el.dataset.d; st.custom = ''; const sc = ctl.body.scrollTop; const n = st.name; ctl.setHTML(html()); ctl.body.scrollTop = sc; const f = ctl.el.querySelector('[data-f=name]'); if (f) f.value = n; },
     color: (el) => { st.color = Number(el.dataset.i); haptic(8); const sc = ctl.body.scrollTop; ctl.setHTML(html()); ctl.body.scrollTop = sc; },
-    del: () => { ctl.close(); const { restore } = store.cascade('subject', subject.id); toast('Matière supprimée', { undo: restore }); navigate('#/subjects'); },
+    del: () => { ctl.close(); const { restore } = store.cascade('subject', subject.id); toast('Sujet supprimée', { undo: restore }); navigate('#/subjects'); },
     save: () => {
-      const name = st.name.trim(); if (!name) { toast('Donne un nom à la matière.', { error: true, ms: 2500 }); return; }
+      const name = st.name.trim(); if (!name) { toast('Donne un nom au sujet.', { error: true, ms: 2500 }); return; }
       haptic(15);
-      const rec = store.put('subjects', { ...(subject || {}), name, teacher: st.teacher.trim(), coef: num(st.coef), hours: num(st.hours), color: st.color, semesterId: subject?.semesterId ?? store.getSetting('semesterId', null) });
+      const domain = st.custom.trim() || st.domain; store.setSetting('lastDomain', domain);
+      const rec = store.put('subjects', { ...(subject || {}), name, domain, teacher: st.teacher.trim(), coef: num(st.coef), hours: num(st.hours), color: st.color, semesterId: subject?.semesterId ?? store.getSetting('semesterId', null) });
       ctl.close(); onSaved?.(rec);
     } } });
   ctl.el.addEventListener('input', (e) => { const f = e.target.dataset?.f; if (f) st[f] = e.target.value; });
@@ -64,7 +68,8 @@ export function subjectsScreen() {
   return {
     nav: true, cls: '',
     render() {
-      const now = Date.now(); const subs = L.subjects();
+      const now = Date.now(); const allSubs = L.subjects(); const doms = L.domains(true); let flt = store.getSetting('domainFilter', ''); if (!doms.includes(flt)) flt = '';
+      const subs = flt ? allSubs.filter((s) => L.domainOf(s) === flt) : allSubs;
       const sem = store.get('semesters', store.getSetting('semesterId', null));
       const cards = subs.map((s, i) => {
         const x = subjectStats(s.id, now); const lab = D.masteryLabel(x.m);
@@ -73,12 +78,13 @@ export function subjectsScreen() {
           ${ring({ size: 56, stroke: 6, pct: x.m.enough ? x.m.pct : 0, animate: false, color: subjectColor(s.color ?? i), label: x.m.enough ? 'Maîtrise ' + D.pct(x.m.pct) + ' %' : 'Maîtrise : données insuffisantes', mid: `<span class="ring-pct" style="font-size:${x.m.enough ? 14 : 16}px">${x.m.enough ? D.pct(x.m.pct) + '%' : '—'}</span>` })}
           <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</div><div class="small" style="font-size:13px;color:var(--tx2);margin-top:2px">${x.chapters} chapitre${x.chapters > 1 ? 's' : ''} · ${x.m.total} exercice${x.m.total > 1 ? 's' : ''}</div></div>${badge}</a>`;
       }).join('');
-      return `<div class="top rise"><div><h1 class="title">Matières</h1><div class="sub">${esc(sem?.name || 'Semestre')} · ${subs.length} matière${subs.length > 1 ? 's' : ''}</div></div><button class="icon-btn solid" data-act="add" aria-label="Ajouter une matière">${I.plus}</button></div>
+      return `<div class="top rise"><div><h1 class="title">Sujets</h1><div class="sub">${esc(!flt && doms.length > 1 ? 'Tous les domaines' : (flt || doms[0] || 'Études') === 'Études' ? (sem?.name || 'Semestre') : (flt || doms[0]))} · ${subs.length} sujet${subs.length > 1 ? 's' : ''}</div></div><button class="icon-btn solid" data-act="add" aria-label="Ajouter un sujet">${I.plus}</button></div>
       ${segTabs('subjects')}
+      ${doms.length > 1 ? `<div class="chips scroll rise" style="margin-top:12px" role="group" aria-label="Domaine">${chip('Tous', !flt, 'data-act="flt" data-d=""')}${doms.map((d) => chip(d, flt === d, `data-act="flt" data-d="${esc(d)}"`)).join('')}</div>` : ''}
       <div class="small rise" style="margin:12px 0 0">L’anneau montre la maîtrise : exercices réussis sans aide. Il apparaît à partir de ${D.MIN_EXERCISES} exercices.</div>
-      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">${cards || `<div class="card">${emptyState({ icon: I.book, text: 'Aucune matière pour l’instant.', action: 'add', label: 'Créer une matière' })}</div>`}</div>`;
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">${cards || `<div class="card">${emptyState({ icon: I.book, text: 'Aucun sujet pour l’instant.', action: 'add', label: 'Créer un sujet' })}</div>`}</div>`;
     },
-    actions: { ...tabAction, add: () => openSubjectSheet({}) },
+    actions: { ...tabAction, add: () => openSubjectSheet({}), flt: (el) => { store.setSetting('domainFilter', el.dataset.d); } },
   };
 }
 
@@ -88,7 +94,7 @@ export function subjectScreen(id) {
     nav: true, cls: '',
     render() {
       const now = Date.now(); const s = store.get('subjects', id);
-      if (!s) return `<div class="top"><a href="#/subjects" class="icon-btn" aria-label="Retour">${I.back}</a></div>${emptyState({ icon: I.book, text: 'Cette matière n’existe plus.' })}`;
+      if (!s) return `<div class="top"><a href="#/subjects" class="icon-btn" aria-label="Retour">${I.back}</a></div>${emptyState({ icon: I.book, text: 'Ce sujet n’existe plus.' })}`;
       const x = subjectStats(id, now); const all = L.chaptersOf(id);
       const tops = all.filter((c) => !c.parentId); const kids = (p) => all.filter((c) => c.parentId === p);
       const orphans = all.filter((c) => c.parentId && !tops.find((t) => t.id === c.parentId));
@@ -98,7 +104,7 @@ export function subjectScreen(id) {
           <a class="grow" href="#/chapter/${c.id}" style="min-height:48px;display:flex;flex-direction:column;justify-content:center"><span class="t" style="display:block">${esc(c.title)}</span><span class="d" style="display:block">${info.m.total ? info.m.total + ' exos' + (info.m.enough ? ' · ' + D.pct(info.m.pct) + ' % sans aide' : ' · données insuffisantes') : 'Pas encore d’exercices'}</span></a>
           <button class="status s${D.STATUTS.findIndex((t) => t[0] === c.statut)}" data-act="cycle" data-id="${c.id}" aria-label="Statut : ${D.STATUTS.find((t) => t[0] === c.statut)?.[1]}. Toucher pour changer">${D.STATUTS.find((t) => t[0] === c.statut)?.[2]}</button></div>`; };
       const tree = tops.map((c) => row(c, false) + (collapsed.has(c.id) ? '' : kids(c.id).map((k) => row(k, true)).join(''))).join('') + orphans.map((c) => row(c, true)).join('');
-      return `<div class="top rise"><a href="#/subjects" class="icon-btn" aria-label="Retour">${I.back}</a><div style="flex:1;min-width:0;text-align:center"><h1 class="title" style="font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</h1></div><button class="icon-btn" data-act="edit" aria-label="Modifier la matière">${I.edit}</button></div>
+      return `<div class="top rise"><a href="#/subjects" class="icon-btn" aria-label="Retour">${I.back}</a><div style="flex:1;min-width:0;text-align:center"><h1 class="title" style="font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</h1></div><button class="icon-btn" data-act="edit" aria-label="Modifier le sujet">${I.edit}</button></div>
       <section class="hero rise" style="--i:1;margin-top:14px">
         ${ring({ size: 96, stroke: 11, pct: x.m.enough ? x.m.pct : 0, label: 'Maîtrise', mid: `<div class="ring-pct" style="font-size:22px">${x.m.enough ? D.pct(x.m.pct) + '%' : '—'}</div>` })}
         <div style="flex:1;min-width:0;position:relative"><div class="l1">${x.m.enough ? 'Exercices sans aide' : 'Maîtrise : données insuffisantes'}</div><div class="big num" style="font-size:28px">${D.fmtDur(x.minutes)}</div><div class="l2">${x.n} session${x.n > 1 ? 's' : ''} · ${x.m.total} exercice${x.m.total > 1 ? 's' : ''}${s.teacher ? ' · ' + esc(s.teacher) : ''}${s.coef ? ' · coef ' + s.coef : ''}</div></div></section>

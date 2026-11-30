@@ -303,7 +303,7 @@ export function validateImport(obj, maxVersion = 1) {
     if (!Number.isFinite(s.startedAt) || (s.endedAt != null && !Number.isFinite(s.endedAt))) return { ok: false, error: 'Une session a des dates invalides.' };
     if (!['running', 'draft', 'done'].includes(s.status)) return { ok: false, error: 'Une session a un statut invalide.' };
   }
-  for (const c of obj.data.chapters ?? []) if (!ids.subjects.has(c.subjectId)) return { ok: false, error: 'Un chapitre référence une matière absente.' };
+  for (const c of obj.data.chapters ?? []) if (!ids.subjects.has(c.subjectId)) return { ok: false, error: 'Un chapitre référence un sujet absente.' };
   const data = {}; for (const c of COLS) data[c] = obj.data[c] ?? [];
   const settings = obj.settings && typeof obj.settings === 'object' ? obj.settings : {};
   return { ok: true, dump: { data, settings } };

@@ -38,9 +38,9 @@ export function openSessionSheet({ session, mode, onSaved }) {
     return `
     <h2>${mode === 'finish' ? 'Bravo, session terminée' : mode === 'new' ? 'Ajouter une session passée' : 'Modifier la session'}</h2>
     <button class="row" style="min-height:48px;margin-top:4px" data-act="togglePick" aria-expanded="${st.pick}">
-      <span class="grow small" style="font-size:14px;color:var(--tx2)"><b style="color:var(--tx)">${D.fmtDur(minutes())}</b> · ${esc(sj?.name || 'Choisir une matière')}${ch ? ' · ' + esc(ch.title) : ''}</span>
+      <span class="grow small" style="font-size:14px;color:var(--tx2)"><b style="color:var(--tx)">${D.fmtDur(minutes())}</b> · ${esc(sj?.name || 'Choisir un sujet')}${ch ? ' · ' + esc(ch.title) : ''}</span>
       <span class="link">${st.pick ? 'Fermer' : 'Modifier'}</span></button>
-    ${st.pick || !sj ? `<div class="lbl" style="margin-top:6px">Matière</div>
+    ${st.pick || !sj ? `<div class="lbl" style="margin-top:6px">Sujet</div>
       <div class="chips scroll">${subs.map((s) => chip(s.name, s.id === st.subjectId, `data-act="subj" data-id="${s.id}"`, subjectColor(L.subjectIndex(s.id)))).join('')}</div>
       ${sj ? `<div class="lbl">Chapitre</div><div class="chips scroll">${chip('Aucun', !st.chapterId, 'data-act="chap" data-id=""')}${chapterOptions(st.subjectId).map(([id, t]) => chip(t, id === st.chapterId, `data-act="chap" data-id="${id}"`)).join('')}</div>` : ''}` : ''}
     <div class="lbl">Type de travail</div>
@@ -106,15 +106,15 @@ export function openSessionSheet({ session, mode, onSaved }) {
   return ctl;
 }
 
-/** Changer matière / chapitre de la session en cours. */
+/** Changer sujet / chapitre de la session en cours. */
 export function openPicker(session) {
   let sid = session.subjectId;
   const html = () => `<h2>Changer de chapitre</h2>
-    <div class="lbl" style="margin-top:14px">Matière</div>
+    <div class="lbl" style="margin-top:14px">Sujet</div>
     <div class="chips scroll">${L.subjects().map((s) => chip(s.name, s.id === sid, `data-act="s" data-id="${s.id}"`, subjectColor(L.subjectIndex(s.id)))).join('')}</div>
     <div class="lbl">Chapitre</div>
     <div class="chips">${chip('Aucun chapitre', session.subjectId === sid && !session.chapterId, 'data-act="c" data-id=""')}${chapterOptions(sid).map(([id, t]) => chip(t, session.chapterId === id, `data-act="c" data-id="${id}"`)).join('')}</div>
-    ${chapterOptions(sid).length === 0 ? '<p class="small" style="margin-top:8px">Cette matière n’a pas encore de chapitre. Tu pourras en ajouter depuis la fiche de la matière.</p>' : ''}`;
+    ${chapterOptions(sid).length === 0 ? '<p class="small" style="margin-top:8px">Ce sujet n’a pas encore de chapitre. Tu pourras en ajouter depuis la fiche du sujet.</p>' : ''}`;
   const ctl = openSheet(html(), { actions: {
     s: (el) => { sid = el.dataset.id; ctl.setHTML(html()); },
     c: (el) => { const cur = store.get('sessions', session.id); if (!cur) return; store.put('sessions', { ...cur, subjectId: sid, chapterId: el.dataset.id || null }); session = { ...session, subjectId: sid, chapterId: el.dataset.id || null }; haptic(10); ctl.close(); },
@@ -135,7 +135,7 @@ export function chronoScreen() {
       const ms = D.sessionMs(s, Date.now());
       return `<div class="halo"></div>
       <div class="top" style="position:relative"><a href="#/home" class="icon-btn" aria-label="Réduire">${I.down}</a>
-        <div class="pillc"><span class="dot" style="background:${subjectColor(L.subjectIndex(s.subjectId))}"></span><span class="tx">${esc(sj?.name || 'Matière')}${ch ? ' · ' + esc(ch.title) : ''}</span></div><div style="width:48px"></div></div>
+        <div class="pillc"><span class="dot" style="background:${subjectColor(L.subjectIndex(s.subjectId))}"></span><span class="tx">${esc(sj?.name || 'Sujet')}${ch ? ' · ' + esc(ch.title) : ''}</span></div><div style="width:48px"></div></div>
       <div style="position:relative;margin:48px auto 0;width:min(300px,78vw);display:flex;justify-content:center">
         ${ring({ size: 300, stroke: 12, pct: (ms % 3600000) / 3600000, animate: false, label: 'Progression sur l’heure en cours', mid: `<div style="font-size:14px;color:var(--on-timer2)">${draft ? 'Session terminée' : 'Session en cours'}</div><div class="time num" id="clock">${D.fmtClock(ms)}</div><div style="margin-top:6px;font-size:14px;color:var(--on-timer2)">Début à ${D.fmtHour(s.startedAt)}</div>` })}</div>
       ${draft ? '' : `<div style="position:relative;margin-top:32px;display:flex;justify-content:center"><button class="swap" data-act="change">${I.swap} Changer de chapitre</button></div>`}
@@ -184,7 +184,7 @@ export function historyScreen() {
         const k = D.dayKey(s.startedAt); const head = k !== last ? `<div class="lbl" style="margin:16px 0 4px">${D.fmtDayLong(s.startedAt)}</div>` : ''; last = k;
         const tot = D.exTotal(s.ex);
         return head + `<button class="card rise" style="margin-top:8px;padding:14px 16px;width:100%;text-align:left" data-act="edit" data-id="${s.id}">
-          <div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${subjectColor(L.subjectIndex(s.subjectId))}"></span><b style="font-size:16px">${esc(sj.get(s.subjectId)?.name || 'Matière supprimée')}</b><span class="small" style="margin-left:auto">${D.fmtDur(D.sessionMin(s, Date.now()))}</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${subjectColor(L.subjectIndex(s.subjectId))}"></span><b style="font-size:16px">${esc(sj.get(s.subjectId)?.name || 'Sujet supprimée')}</b><span class="small" style="margin-left:auto">${D.fmtDur(D.sessionMin(s, Date.now()))}</span></div>
           <div class="small" style="margin-top:4px">${esc(ch.get(s.chapterId)?.title || 'Sans chapitre')} · ${esc(D.TYPES.find((t) => t[0] === s.type)?.[1] || '')}${tot ? ' · ' + tot + ' exos (' + s.ex.i + ' seul)' : ''}</div>
           ${s.summary ? `<div style="margin-top:6px;font-size:14px;color:var(--tx2);line-height:1.4">${esc(s.summary)}</div>` : ''}</button>`;
       }).join('');
@@ -193,7 +193,7 @@ export function historyScreen() {
       ${rows || emptyState({ icon: I.list, text: q ? 'Aucune session ne correspond à ta recherche.' : 'Aucune session enregistrée pour l’instant.', action: q ? '' : 'add', label: 'Ajouter une session passée' })}`;
     },
     actions: {
-      add: () => { if (!L.subjects().length) { toast('Crée d’abord une matière.'); return; } openSessionSheet({ session: null, mode: 'new' }); },
+      add: () => { if (!L.subjects().length) { toast('Crée d’abord un sujet.'); return; } openSessionSheet({ session: null, mode: 'new' }); },
       edit: (el) => { const s = store.get('sessions', el.dataset.id); if (s) openSessionSheet({ session: s, mode: 'edit' }); },
     },
     setup(root, rerender) {
