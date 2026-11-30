@@ -260,3 +260,11 @@ details.more summary::-webkit-details-marker{display:none}
 
 .card.flat>div[style*='border-top']:first-child{border-top:0!important}
 .errgrp:first-child{border-top:0!important}
+
+/* Sensation d'app native : pas de sélection, pas de barre de défilement, pas de rebond */
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-touch-callout:none}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+.screen,.sheet .body{overscroll-behavior:none;scrollbar-width:none}
+.screen::-webkit-scrollbar,.sheet .body::-webkit-scrollbar{display:none}
+a,button,img,svg{-webkit-user-drag:none}
