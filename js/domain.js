@@ -259,6 +259,64 @@ export function errorDistribution(errors) {
   return ERROR_TYPES.map(([k, l]) => ({ key: k, label: l, n: errors.filter((e) => e.type === k).length })).map((x) => ({ ...x, share: total ? x.n / total : 0 })).sort((a, b) => b.n - a.n);
 }
 
+// ---------- Notes : visée, obtenue, moyennes, prévisions ----------
+export const isGraded = (a) => !!a && Number.isFinite(a.score) && a.max > 0;
+export const hasTarget = (a) => !!a && Number.isFinite(a.target) && a.max > 0;
+export const coefOf = (a) => (Number.isFinite(a?.coef) && a.coef > 0 ? a.coef : 1);
+export const on20 = (v, max) => (max > 0 ? (v / max) * 20 : null);
+export const fmtNum = (n) => String(+Number(n).toFixed(2)).replace('.', ',');
+export const fmtGap = (g) => (g > 0.004 ? '+' : g < -0.004 ? '−' : '±') + fmtNum(Math.abs(g));
+/** Écart note obtenue − note visée, dans le barème du devoir ; null si l'une des deux manque. */
+export const gap = (a) => (isGraded(a) && hasTarget(a) ? a.score - a.target : null);
+/** Devoir « raté » : 3 points sur 20 sous sa propre visée, ou sous 50 % quand aucune note n'était visée. */
+export function isMiss(a) {
+  if (!isGraded(a)) return false;
+  return hasTarget(a) ? (a.score - a.target) / a.max <= -0.15 : a.score / a.max < 0.5;
+}
+/** Moyenne pondérée par les coefficients (coef absent = 1), ramenée sur 20. */
+export function weightedAvg20(list) {
+  let weight = 0, sum = 0, n = 0;
+  for (const a of list) { if (!isGraded(a)) continue; const c = coefOf(a); weight += c; sum += c * on20(a.score, a.max); n++; }
+  return weight > 0 ? { avg: sum / weight, weight, sum, n } : null;
+}
+export function subjectAverages(subjects, assessments) {
+  return subjects.map((s) => { const r = weightedAvg20(assessments.filter((a) => a.subjectId === s.id)); return r ? { subject: s, ...r } : null; }).filter(Boolean);
+}
+/** Moyenne générale = moyenne des moyennes de matières (chaque matière compte autant). */
+export const overallAverage = (avgs) => (avgs.length ? avgs.reduce((t, x) => t + x.avg, 0) / avgs.length : null);
+/** Note (sur 20) à obtenir au prochain devoir pour atteindre la moyenne visée dans une matière. */
+export function neededScore(cur, target20, coef = 1) {
+  const W = cur?.weight || 0, S = cur?.sum || 0, c = coef > 0 ? coef : 1;
+  const x = (target20 * (W + c) - S) / c;
+  return { x, already: x <= 0, impossible: x > 20 };
+}
+export function scoreTrend(assessments) {
+  return assessments.filter(isGraded).sort((a, b) => a.date - b.date)
+    .map((a) => ({ id: a.id, subjectId: a.subjectId, date: a.date, title: a.title, v: on20(a.score, a.max), t: hasTarget(a) ? on20(a.target, a.max) : null }));
+}
+/** Tes prévisions sont-elles réalistes ? Écart moyen (sur 20) entre note obtenue et note visée. */
+export function forecastAccuracy(assessments) {
+  const items = assessments.filter((a) => isGraded(a) && hasTarget(a));
+  const n = items.length;
+  if (!n) return { n: 0, enough: false };
+  const mean = items.reduce((t, a) => t + on20(a.score - a.target, a.max), 0) / n;
+  return { n, enough: n >= 3, mean, hit: items.filter((a) => a.score >= a.target).length, label: mean >= 1 ? 'prudent' : mean <= -1 ? 'optimiste' : 'juste' };
+}
+/** Temps d'étude du sujet pendant les 14 jours précédant le devoir. */
+export const minutesBefore = (a, sessions, now, days = 14) => sumMinutes(sessions, addDays(a.date, -days), a.date, now, (s) => s.subjectId === a.subjectId);
+/** Compare la note moyenne des devoirs préparés longtemps et de ceux préparés peu (corrélation, pas preuve). */
+export function studyScoreLink(assessments, sessions, now) {
+  const pts = assessments.filter(isGraded).map((a) => ({ a, v: on20(a.score, a.max), min: minutesBefore(a, sessions, now) })).sort((x, y) => y.a.date - x.a.date);
+  const n = pts.length;
+  if (n < 4) return { pts, n, enough: false };
+  const sorted = [...pts].sort((x, y) => x.min - y.min);
+  const half = Math.floor(n / 2);
+  const low = sorted.slice(0, half), high = sorted.slice(n - half);
+  const avg = (l) => l.reduce((t, x) => t + x.v, 0) / l.length;
+  const boundary = low[low.length - 1].min;
+  return { pts, n, enough: high[0].min > boundary, low: avg(low), high: avg(high), boundary };
+}
+
 // ---------- Recherche ----------
 export const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export function searchSessions(sessions, subjects, chapters, q) {

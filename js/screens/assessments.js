@@ -8,6 +8,8 @@ const pad = (n) => String(n).padStart(2, '0');
 const toDateInput = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const fromDateInput = (v) => { const [y, m, d] = String(v).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1, 9, 0).getTime(); };
 const numOrNull = (v) => { const s = String(v ?? '').trim().replace(',', '.'); if (s === '') return null; const n = Number(s); return Number.isFinite(n) && n >= 0 ? n : null; };
+/** Champ facultatif : vide = valide (null) ; rempli mais illisible = invalide. */
+const optNum = (v) => { if (String(v ?? '').trim() === '') return { ok: true, v: null }; const n = numOrNull(v); return n === null ? { ok: false, v: null } : { ok: true, v: n }; };
 
 export function openAssessmentSheet({ assessment, upcoming = false, onSaved }) {
   const subs = L.subjects();
@@ -15,13 +17,17 @@ export function openAssessmentSheet({ assessment, upcoming = false, onSaved }) {
   const st = {
     subjectId: assessment?.subjectId ?? L.defaults().subjectId ?? subs[0].id, title: assessment?.title || (upcoming ? 'Partiel' : 'Devoir'),
     date: assessment?.date ?? (upcoming ? D.addDays(Date.now(), 7) : Date.now()), score: assessment?.score ?? '', max: assessment?.max ?? 20,
+    target: assessment?.target ?? '', coef: assessment?.coef ?? '', lesson: assessment?.lesson || '',
     chapterIds: [...(assessment?.chapterIds || [])], comment: assessment?.comment || '', upcoming: assessment ? !Number.isFinite(assessment.score) : upcoming,
   };
   const html = () => `<h2>${assessment ? 'Modifier' : st.upcoming ? 'Nouvelle échéance' : 'Nouveau devoir'}</h2>
-    <div class="seg" style="margin-top:12px"><button class="${st.upcoming ? 'on' : ''}" data-act="kind" data-u="1">À venir</button><button class="${!st.upcoming ? 'on' : ''}" data-act="kind" data-u="0">Déjà passé</button></div>
+    <div class="seg" style="margin-top:12px"><button class="${st.upcoming ? 'on' : ''}" data-act="kind" data-u="1">Sans note</button><button class="${!st.upcoming ? 'on' : ''}" data-act="kind" data-u="0">Noté</button></div>
+    <p class="small" style="margin-top:8px">${st.upcoming ? 'Le devoir reste dans « À venir » jusqu’à ce que tu saisisses la note obtenue.' : 'Note obtenue enregistrée : elle compte dans tes moyennes.'}</p>
     <div class="lbl">Sujet</div><div class="chips scroll">${subs.map((s) => chip(s.name, s.id === st.subjectId, `data-act="subj" data-id="${s.id}"`, subjectColor(s.color ?? 0))).join('')}</div>
     <div class="opt"><div><div class="lbl">Intitulé</div><input class="field" data-f="title" maxlength="40" value="${esc(st.title)}"></div><div><div class="lbl">Date</div><input class="field" type="date" data-f="date" value="${toDateInput(st.date)}"></div></div>
-    ${st.upcoming ? '' : `<div class="opt"><div><div class="lbl">Note</div><input class="field" data-f="score" inputmode="decimal" value="${esc(st.score)}" placeholder="ex. 14,5"></div><div><div class="lbl">Sur</div><input class="field" data-f="max" inputmode="decimal" value="${esc(st.max)}"></div></div>`}
+    <div class="opt"><div><div class="lbl">Note visée (optionnel)</div><input class="field" data-f="target" inputmode="decimal" value="${esc(st.target)}" placeholder="ex. 15"></div><div><div class="lbl">Sur</div><input class="field" data-f="max" inputmode="decimal" value="${esc(st.max)}"></div></div>
+    <div class="opt"><div>${st.upcoming ? '' : `<div class="lbl">Note obtenue</div><input class="field" data-f="score" inputmode="decimal" value="${esc(st.score)}" placeholder="ex. 14,5">`}</div><div><div class="lbl">Coefficient (optionnel)</div><input class="field" data-f="coef" inputmode="decimal" value="${esc(st.coef)}" placeholder="1"></div></div>
+    ${st.upcoming ? '' : `<div class="lbl">Bilan en une ligne (optionnel)</div><input class="field" data-f="lesson" maxlength="160" value="${esc(st.lesson)}" placeholder="Qu’est-ce qui t’a fait perdre des points ?">`}
     <div class="lbl">Chapitres concernés</div><div class="chips">${L.chaptersOf(st.subjectId).map((c) => chip(c.title, st.chapterIds.includes(c.id), `data-act="ch" data-id="${c.id}"`)).join('') || '<span class="small">Aucun chapitre dans ce sujet.</span>'}</div>
     <div class="lbl">Commentaire (optionnel)</div><textarea class="field" data-f="comment" rows="2" maxlength="400">${esc(st.comment)}</textarea>
     ${assessment ? `<div style="margin-top:12px"><button class="link" data-act="del" style="color:var(--danger-tx)">Supprimer</button></div>` : ''}`;
@@ -32,12 +38,18 @@ export function openAssessmentSheet({ assessment, upcoming = false, onSaved }) {
     ch: (el) => { const i = st.chapterIds.indexOf(el.dataset.id); i >= 0 ? st.chapterIds.splice(i, 1) : st.chapterIds.push(el.dataset.id); redraw(); },
     del: () => { ctl.close(); const { restore } = store.cascade('assessment', assessment.id); toast('Devoir supprimé', { undo: restore }); navigate('#/homework'); },
     save: () => {
-      const score = st.upcoming ? null : numOrNull(st.score); const max = numOrNull(st.max);
-      if (!st.upcoming && (score === null || !max || max <= 0)) { toast('Entre une note et le barème.', { error: true, ms: 2500 }); return; }
-      if (!st.upcoming && score > max) { toast('La note dépasse le barème.', { error: true, ms: 2500 }); return; }
+      const max = numOrNull(st.max); const sc = optNum(st.score), tg = optNum(st.target), cf = optNum(st.coef);
+      if (!max || max <= 0) { toast('Entre le barème (ex. 20).', { error: true, ms: 2500 }); return; }
+      if (!st.upcoming && (!sc.ok || sc.v === null)) { toast('Entre la note obtenue, ou choisis « Sans note ».', { error: true, ms: 3000 }); return; }
+      if (!tg.ok || !cf.ok || (cf.v !== null && cf.v <= 0)) { toast('Vérifie la note visée et le coefficient.', { error: true, ms: 2500 }); return; }
+      if ((!st.upcoming && sc.v > max) || (tg.v !== null && tg.v > max)) { toast('Une note dépasse le barème.', { error: true, ms: 2500 }); return; }
       haptic(15);
-      const rec = store.put('assessments', { ...(assessment || {}), subjectId: st.subjectId, title: st.title.trim() || 'Devoir', date: st.date, score, max: st.upcoming ? (max || 20) : max, chapterIds: st.chapterIds, comment: st.comment.trim() });
-      ctl.close(); onSaved?.(rec);
+      const rec = store.put('assessments', { ...(assessment || {}), subjectId: st.subjectId, title: st.title.trim() || 'Devoir', date: st.date, score: st.upcoming ? null : sc.v, max, target: tg.v, coef: cf.v, lesson: st.upcoming ? '' : String(st.lesson).trim(), chapterIds: st.chapterIds, comment: st.comment.trim() });
+      // note en dessous de l'objectif : révision automatique des chapitres liés (seulement si la note ou la visée vient de changer)
+      const changed = !assessment || !Number.isFinite(assessment.score) || assessment.score !== rec.score || assessment.target !== rec.target;
+      const planned = changed ? L.planMissReviews(rec) : 0;
+      ctl.close(); if (planned) toast(`En dessous de l’objectif · ${planned} révision${planned > 1 ? 's' : ''} planifiée${planned > 1 ? 's' : ''} pour demain`, { ms: 4500 });
+      onSaved?.(rec);
     } } });
   ctl.el.addEventListener('input', (e) => { const f = e.target.dataset?.f; if (!f) return; if (f === 'date') { if (e.target.value) st.date = fromDateInput(e.target.value); } else st[f] = e.target.value; });
 }

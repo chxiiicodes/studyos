@@ -75,6 +75,21 @@ export function setStatut(chapter, statut) {
   store.put('chapters', { ...chapter, statut, statutAt: statut === 'maitrise' ? now : chapter.statutAt ?? null });
 }
 
+/** Devoir en dessous de l'objectif : planifie une révision demain pour chaque chapitre lié (sans doublon). Renvoie le nombre planifié. */
+export function planMissReviews(a) {
+  if (!D.isMiss(a) || !a.chapterIds?.length) return 0;
+  const tomorrow = D.startOfDay(D.addDays(Date.now(), 1));
+  const reviews = store.all('reviews');
+  const entries = [];
+  for (const id of a.chapterIds) {
+    if (!store.get('chapters', id)) continue;
+    if (reviews.some((r) => r.chapterId === id && !r.result && r.due <= tomorrow)) continue;
+    entries.push(['reviews', { chapterId: id, step: 1, due: tomorrow, result: null, doneAt: null }]);
+  }
+  if (entries.length) store.putMany(entries);
+  return entries.length;
+}
+
 // ---------- Notifications (optionnelles) ----------
 async function reg() { try { return await navigator.serviceWorker?.getRegistration(); } catch { return null; } }
 export async function ensureNotifPermission() {

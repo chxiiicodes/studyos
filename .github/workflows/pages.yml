@@ -21,6 +21,10 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Numéro de version du build (déclenche la mise à jour automatique)
+        run: |
+          B=$(git rev-parse --short HEAD)
+          sed -i "s/__BUILD__/$B/g" sw.js js/version.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

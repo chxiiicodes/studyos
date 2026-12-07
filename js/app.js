@@ -2,6 +2,7 @@ import * as store from './db.js';
 import * as L from './logic.js';
 import { $, bind, I, runRings, closeAllSheets, navigate, haptic, toast } from './ui.js';
 import { applyTheme } from './theme.js';
+import { initUpdates } from './update.js';
 import { nameScreen, showWelcome } from './screens/welcome.js';
 import { homeScreen } from './screens/home.js';
 import { subjectsScreen, subjectScreen, chapterScreen, openSubjectSheet } from './screens/subjects.js';
@@ -103,11 +104,8 @@ async function boot() {
   } else await afterName();
 }
 
-// Service worker (hors ligne) : discret, jamais bloquant
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'nav') navigate(e.data.hash); });
-}
+// Service worker (hors ligne + mises à jour automatiques) : discret, jamais bloquant
+initUpdates();
 window.addEventListener('error', (e) => console.error('[StudyOS]', e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => console.error('[StudyOS]', e.reason));
 boot();
